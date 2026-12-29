@@ -32,6 +32,7 @@ class ZikirRepository(
     val logs = dao.observeLogs()
 
     fun group(id: Long) = dao.observeGroup(id)
+    fun groupOfSection(sectionId: Long) = dao.observeGroupOfSection(sectionId)
     fun sections(groupId: Long) = dao.observeSections(groupId)
     fun section(id: Long) = dao.observeSection(id)
     fun items(sectionId: Long) = dao.observeItems(sectionId)
@@ -44,7 +45,7 @@ class ZikirRepository(
     }
 
     // Başlıklar
-    suspend fun saveGroup(id: Long?, title: String, description: String, color: Long) {
+    suspend fun saveGroup(id: Long?, title: String, description: String, color: Long, counted: Boolean = false) {
         db.withTransaction {
             val old = id?.let { dao.group(it) }
             if (old == null) {
@@ -53,6 +54,7 @@ class ZikirRepository(
                         title = title,
                         description = description,
                         accentColor = color,
+                        sourceUrl = if (counted) ZikirGroup.COUNTED else "",
                         sortOrder = dao.nextGroupOrder()
                     )
                 )

@@ -72,6 +72,7 @@ fun GroupsScreen(
     var deleting by remember { mutableStateOf<ZikirGroup?>(null) }
     var restoreUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var tokenDialog by rememberSaveable { mutableStateOf(false) }
+    var creatingCounted by rememberSaveable { mutableStateOf(false) }
     var fabMenu by remember { mutableStateOf(false) }
 
     val export = rememberLauncherForActivityResult(
@@ -118,6 +119,10 @@ fun GroupsScreen(
                         fabMenu = false
                         creating = true
                     })
+                    DropdownMenuItem(text = { Text("Yeni sayılı zikir başlığı") }, onClick = {
+                        fabMenu = false
+                        creatingCounted = true
+                    })
                     DropdownMenuItem(text = { Text("İçerik içe aktar") }, onClick = {
                         fabMenu = false
                         onImport()
@@ -159,6 +164,14 @@ fun GroupsScreen(
     }
     if (creating) {
         GroupDialog(null, onSave = { t, d, c -> vm.saveGroup(null, t, d, c) }, onDismiss = { creating = false })
+    }
+    if (creatingCounted) {
+        GroupDialog(
+            null,
+            newTitle = "Yeni sayılı zikir başlığı",
+            onSave = { t, d, c -> vm.saveGroup(null, t, d, c, counted = true) },
+            onDismiss = { creatingCounted = false }
+        )
     }
     editing?.let { group ->
         GroupDialog(group, onSave = { t, d, c -> vm.saveGroup(group.id, t, d, c) }, onDismiss = { editing = null })
@@ -217,7 +230,7 @@ private fun GroupCard(entry: GroupWithProgress, onClick: () -> Unit, actions: Li
                     Text(entry.group.description, style = MaterialTheme.typography.bodyMedium)
                 }
                 Text(
-                    "${entry.sectionCount} bölüm • Bugün ${entry.readCount}/${entry.sectionCount} tamamlandı",
+                    "${entry.sectionCount} ${if (entry.group.isCounted) "sayılı zikir" else "bölüm"} • Bugün ${entry.readCount}/${entry.sectionCount} tamamlandı",
                     style = MaterialTheme.typography.labelLarge
                 )
                 LinearProgressIndicator(
@@ -236,13 +249,14 @@ private fun GroupCard(entry: GroupWithProgress, onClick: () -> Unit, actions: Li
 private fun GroupDialog(
     group: ZikirGroup?,
     onSave: (String, String, Long) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    newTitle: String = "Yeni başlık"
 ) {
     var title by rememberSaveable { mutableStateOf(group?.title.orEmpty()) }
     var description by rememberSaveable { mutableStateOf(group?.description.orEmpty()) }
     var color by rememberSaveable { mutableStateOf(group?.accentColor ?: accents.first()) }
     FormDialog(
-        if (group == null) "Yeni başlık" else "Başlığı düzenle",
+        if (group == null) newTitle else "Başlığı düzenle",
         canSave = title.isNotBlank(),
         onSave = { onSave(title, description, color) },
         onDismiss = onDismiss

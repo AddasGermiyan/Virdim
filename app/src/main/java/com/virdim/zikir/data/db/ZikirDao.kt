@@ -33,6 +33,11 @@ interface ZikirDao {
     @Query("SELECT * FROM zikir_group WHERE id = :id")
     suspend fun group(id: Long): ZikirGroup?
 
+    @Query(
+        "SELECT g.* FROM zikir_group g JOIN zikir_section s ON s.groupId = g.id WHERE s.id = :sectionId"
+    )
+    fun observeGroupOfSection(sectionId: Long): Flow<ZikirGroup?>
+
     @Query("SELECT COALESCE(MAX(sortOrder), -1) + 1 FROM zikir_group")
     suspend fun nextGroupOrder(): Int
 

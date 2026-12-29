@@ -15,7 +15,14 @@ data class ZikirGroup(
     val sortOrder: Int = 0,
     val accentColor: Long = 0xFF1F6F5B,
     val createdAt: Long = System.currentTimeMillis()
-)
+) {
+    /** Sayılı zikir başlığı: bölümleri sayaç ekranıyla açılır. İşaret sourceUrl alanında tutulur. */
+    val isCounted get() = sourceUrl == COUNTED
+
+    companion object {
+        const val COUNTED = "sayili"
+    }
+}
 
 @Entity(
     tableName = "zikir_section",

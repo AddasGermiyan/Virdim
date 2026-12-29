@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -57,11 +59,16 @@ fun AppNavigation(container: AppContainer) {
             }
             composable("reader/{id}", arguments = idArgument) { entry ->
                 val id = entry.arguments!!.getLong("id")
-                ReaderScreen(
-                    vm = viewModel(factory = viewModelFactory { initializer { ReaderViewModel(container, id) } }),
-                    onBack = back,
-                    onEdit = { nav.navigate("items/$id") }
-                )
+                val vm: ReaderViewModel = viewModel(factory = viewModelFactory {
+                    initializer { ReaderViewModel(container, id) }
+                })
+                val group by vm.group.collectAsStateWithLifecycle()
+                val edit: () -> Unit = { nav.navigate("items/$id") }
+                // Başlık yüklenene kadar boş beklenir; iki ekran arasında titreme olmaz.
+                group?.let {
+                    if (it.isCounted) CounterScreen(vm, onBack = back, onEdit = edit)
+                    else ReaderScreen(vm, onBack = back, onEdit = edit)
+                }
             }
             composable("items/{id}", arguments = idArgument) { entry ->
                 val id = entry.arguments!!.getLong("id")

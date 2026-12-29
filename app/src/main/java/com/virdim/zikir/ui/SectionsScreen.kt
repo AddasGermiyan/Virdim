@@ -40,6 +40,7 @@ fun SectionsScreen(vm: SectionsViewModel, onBack: () -> Unit, onOpen: (Long) -> 
     val group by vm.group.collectAsStateWithLifecycle()
     val sections by vm.sections.collectAsStateWithLifecycle()
     val today by vm.today.collectAsStateWithLifecycle()
+    val counted = group?.isCounted == true
     var creating by rememberSaveable { mutableStateOf(false) }
     var editing by remember { mutableStateOf<ZikirSection?>(null) }
     var deleting by remember { mutableStateOf<ZikirSection?>(null) }
@@ -55,7 +56,8 @@ fun SectionsScreen(vm: SectionsViewModel, onBack: () -> Unit, onOpen: (Long) -> 
         val list = sections ?: return@Scaffold
         if (list.isEmpty()) {
             EmptyState(
-                "Bu başlıkta henüz bölüm yok.\n+ düğmesiyle Sabah, Akşam, Pazartesi gibi bölümler ekleyin.",
+                if (counted) "Henüz zikir yok.\n+ düğmesiyle zikrin adını ve isterseniz hedef sayısını ekleyin."
+                else "Bu başlıkta henüz bölüm yok.\n+ düğmesiyle Sabah, Akşam, Pazartesi gibi bölümler ekleyin.",
                 Modifier.padding(padding)
             )
         } else {
@@ -111,10 +113,10 @@ fun SectionsScreen(vm: SectionsViewModel, onBack: () -> Unit, onOpen: (Long) -> 
     }
 
     if (creating) {
-        SectionDialog(null, onSave = { t, n -> vm.save(null, t, n) }, onDismiss = { creating = false })
+        SectionDialog(null, counted, onSave = { t, n -> vm.save(null, t, n) }, onDismiss = { creating = false })
     }
     editing?.let { section ->
-        SectionDialog(section, onSave = { t, n -> vm.save(section.id, t, n) }, onDismiss = { editing = null })
+        SectionDialog(section, counted, onSave = { t, n -> vm.save(section.id, t, n) }, onDismiss = { editing = null })
     }
     deleting?.let { section ->
         ConfirmDialog(
@@ -128,18 +130,21 @@ fun SectionsScreen(vm: SectionsViewModel, onBack: () -> Unit, onOpen: (Long) -> 
 }
 
 @Composable
-private fun SectionDialog(section: ZikirSection?, onSave: (String, Int) -> Unit, onDismiss: () -> Unit) {
+private fun SectionDialog(section: ZikirSection?, counted: Boolean, onSave: (String, Int) -> Unit, onDismiss: () -> Unit) {
     var title by rememberSaveable { mutableStateOf(section?.title.orEmpty()) }
     var target by rememberSaveable {
         mutableStateOf(section?.targetCount?.takeIf { it > 0 }?.toString().orEmpty())
     }
     FormDialog(
-        if (section == null) "Yeni bölüm" else "Bölümü düzenle",
+        when {
+            counted -> if (section == null) "Yeni sayılı zikir" else "Zikri düzenle"
+            else -> if (section == null) "Yeni bölüm" else "Bölümü düzenle"
+        },
         canSave = title.isNotBlank(),
         onSave = { onSave(title, target.toIntOrNull() ?: 0) },
         onDismiss = onDismiss
     ) {
-        Field(title, "Vakit / bölüm adı", { title = it })
+        Field(title, if (counted) "Zikrin adı" else "Vakit / bölüm adı", { title = it })
         Field(target, "Hedef tekrar (boş: hedef yok)", { target = it.filter(Char::isDigit).take(7) }, number = true)
     }
 }

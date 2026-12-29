@@ -161,7 +161,7 @@ fun ReaderScreen(vm: ReaderViewModel, onBack: () -> Unit, onEdit: () -> Unit) {
 }
 
 @Composable
-private fun ReadingBlock(item: ZikirItem, settings: Settings, arabicFont: FontFamily) {
+internal fun ReadingBlock(item: ZikirItem, settings: Settings, arabicFont: FontFamily) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (item.repeatCount > 1) {
             Text(

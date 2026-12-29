@@ -28,9 +28,10 @@ class GroupsViewModel(private val c: AppContainer) : ViewModel() {
         _message.value = null
     }
 
-    fun saveGroup(id: Long?, title: String, description: String, color: Long) = viewModelScope.launch {
-        c.repository.saveGroup(id, title.trim(), description.trim(), color)
-    }
+    fun saveGroup(id: Long?, title: String, description: String, color: Long, counted: Boolean = false) =
+        viewModelScope.launch {
+            c.repository.saveGroup(id, title.trim(), description.trim(), color, counted)
+        }
 
     fun delete(id: Long) = viewModelScope.launch { c.repository.deleteGroup(id) }
 
@@ -77,6 +78,7 @@ class SectionsViewModel(private val c: AppContainer, private val groupId: Long) 
 /** Okuma ekranı ve blok düzenleme ekranı tarafından kullanılır. */
 class ReaderViewModel(private val c: AppContainer, private val sectionId: Long) : ViewModel() {
     val section = c.repository.section(sectionId).stateIn(viewModelScope, whileVisible, null)
+    val group = c.repository.groupOfSection(sectionId).stateIn(viewModelScope, whileVisible, null)
     val items = c.repository.items(sectionId).stateIn(viewModelScope, whileVisible, null)
     val today = c.repository.today
     val settings = c.settings.settings
