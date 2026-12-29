@@ -28,9 +28,25 @@ class Seeder(private val context: Context, private val repository: ZikirReposito
             repository.saveDrafts(root.getString("title"), "", drafts)
             prefs.edit().putBoolean(file, true).apply()
         }
+        if (!prefs.getBoolean(PATCH_27, false)) {
+            patchDelail()
+            prefs.edit().putBoolean(PATCH_27, true).apply()
+        }
+    }
+
+    private suspend fun patchDelail() {
+        val text = context.assets.open("library/delail.json").bufferedReader().use { it.readText() }
+        val sections = JSONObject(text).getJSONArray("sections")
+        val blocks = (0 until sections.length()).flatMap { s ->
+            val items = sections.getJSONObject(s).getJSONArray("items")
+            (0 until items.length()).map { items.getJSONObject(it).getString("arabic") }
+        }
+        val at = blocks.indexOfFirst { it.startsWith("• 27\n") }
+        if (at > 0) repository.patchDelail(blocks[at - 1], blocks[at])
     }
 
     private companion object {
+        const val PATCH_27 = "delail-27"
         val FILES = listOf("delail.json")
     }
 }

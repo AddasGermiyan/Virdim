@@ -138,6 +138,26 @@ class ZikirRepository(
         }
     }
 
+    /**
+     * Gömülü Delâil'in önceden kurulmuş kopyasını düzeltir: 26. salavattaki şahıs adını yer tutucuyla
+     * değiştirir ve eksik 27. salavatı ekler. Yalnızca metni yeni haliyle (parantez içi hariç)
+     * birebir aynı olan bloklara dokunur; elle düzenlenmiş metinler korunur.
+     */
+    suspend fun patchDelail(text26: String, text27: String) = db.withTransaction {
+        val parentheses = Regex("\\([^()]*\\)")
+        fun key(text: String) = text.replace(parentheses, "()")
+        for (item in dao.itemsStartingWith("• 26\n")) {
+            if (key(item.arabicText) != key(text26)) continue
+            dao.updateItem(item.copy(arabicText = text26))
+            val items = dao.items(item.sectionId)
+            if (items.any { it.arabicText.startsWith("• 27\n") }) continue
+            val ids = items.map { it.id }.toMutableList()
+            val newId = dao.insertItem(ZikirItem(sectionId = item.sectionId, arabicText = text27))
+            ids.add(ids.indexOf(item.id) + 1, newId)
+            ids.forEachIndexed { order, id -> dao.setItemOrder(id, order) }
+        }
+    }
+
     suspend fun deleteItem(id: Long) = dao.deleteItem(id)
 
     suspend fun moveItem(sectionId: Long, id: Long, delta: Int) = db.withTransaction {

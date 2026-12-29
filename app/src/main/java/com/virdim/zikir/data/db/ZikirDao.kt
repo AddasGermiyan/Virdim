@@ -116,6 +116,9 @@ interface ZikirDao {
     @Query("SELECT * FROM zikir_item WHERE sectionId = :sectionId ORDER BY sortOrder, id")
     suspend fun items(sectionId: Long): List<ZikirItem>
 
+    @Query("SELECT * FROM zikir_item WHERE arabicText LIKE :prefix || '%'")
+    suspend fun itemsStartingWith(prefix: String): List<ZikirItem>
+
     @Query("SELECT COALESCE(MAX(sortOrder), -1) + 1 FROM zikir_item WHERE sectionId = :sectionId")
     suspend fun nextItemOrder(sectionId: Long): Int
 
