@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.virdim.zikir"
-        compileSdk {
+    compileSdk {
         version = release(37) {
             minorApiLevel = 2
         }
@@ -16,8 +16,9 @@ android {
         applicationId = "com.virdim.zikir"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // GitHub her derlemede artan bir numara verir; güncelleme bu sayede algılanır.
+        versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
+        versionName = "1.0.$versionCode"
     }
 
     // Her derlemede aynı imza kullanılsın diye; böylece yeni APK eskisinin üzerine kurulur.
