@@ -8,6 +8,7 @@ import com.virdim.zikir.data.ZikirRepository
 import com.virdim.zikir.data.db.AppDatabase
 import com.virdim.zikir.importer.FileImporter
 import com.virdim.zikir.importer.WebPageFetcher
+import com.virdim.zikir.update.Updater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,6 +23,7 @@ class AppContainer(app: Application) {
     val settings = SettingsStore(app)
     val files = FileImporter(app)
     val web = WebPageFetcher()
+    val updater = Updater(app)
 
     init {
         scope.launch { Seeder(app, repository).run() }

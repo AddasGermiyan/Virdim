@@ -22,15 +22,20 @@ fun AppNavigation(container: AppContainer) {
     val importer: ImportViewModel = viewModel(factory = viewModelFactory {
         initializer { ImportViewModel(container) }
     })
+    val updates: UpdateViewModel = viewModel(factory = viewModelFactory {
+        initializer { UpdateViewModel(container.updater) }
+    })
     val idArgument = listOf(navArgument("id") { type = NavType.LongType })
     val back: () -> Unit = { nav.popBackStack() }
 
+    UpdateDialogs(updates)
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         NavHost(nav, startDestination = "groups") {
             composable("groups") {
                 GroupsScreen(
                     vm = viewModel(factory = viewModelFactory { initializer { GroupsViewModel(container) } }),
                     settings = container.settings,
+                    updates = updates,
                     onOpen = { nav.navigate("sections/$it") },
                     onImport = { nav.navigate("import") },
                     onHistory = { nav.navigate("history") }

@@ -59,6 +59,7 @@ private val accents = listOf(0xFF1F6F5B, 0xFF2F5DA8, 0xFF7A4E21, 0xFF8E3B5E, 0xF
 fun GroupsScreen(
     vm: GroupsViewModel,
     settings: SettingsStore,
+    updates: UpdateViewModel,
     onOpen: (Long) -> Unit,
     onImport: () -> Unit,
     onHistory: () -> Unit
@@ -70,6 +71,7 @@ fun GroupsScreen(
     var creating by rememberSaveable { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<ZikirGroup?>(null) }
     var restoreUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var tokenDialog by rememberSaveable { mutableStateOf(false) }
     var fabMenu by remember { mutableStateOf(false) }
 
     val export = rememberLauncherForActivityResult(
@@ -97,7 +99,9 @@ fun GroupsScreen(
                             MenuAction("Yedek al (JSON)") {
                                 export.launch("virdim-yedek-${vm.today.value}.json")
                             },
-                            MenuAction("Yedeği geri yükle") { restore.launch(arrayOf("*/*")) }
+                            MenuAction("Yedeği geri yükle") { restore.launch(arrayOf("*/*")) },
+                            MenuAction("Güncellemeleri denetle") { updates.check() },
+                            MenuAction("GitHub anahtarı") { tokenDialog = true }
                         )
                     )
                 }
@@ -150,6 +154,9 @@ fun GroupsScreen(
         }
     }
 
+    if (tokenDialog) {
+        TokenDialog(updates, onDismiss = { tokenDialog = false })
+    }
     if (creating) {
         GroupDialog(null, onSave = { t, d, c -> vm.saveGroup(null, t, d, c) }, onDismiss = { creating = false })
     }
