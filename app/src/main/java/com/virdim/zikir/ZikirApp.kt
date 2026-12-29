@@ -2,6 +2,7 @@ package com.virdim.zikir
 
 import android.app.Application
 import com.virdim.zikir.data.BackupManager
+import com.virdim.zikir.data.Seeder
 import com.virdim.zikir.data.SettingsStore
 import com.virdim.zikir.data.ZikirRepository
 import com.virdim.zikir.data.db.AppDatabase
@@ -10,6 +11,7 @@ import com.virdim.zikir.importer.WebPageFetcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class AppContainer(app: Application) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -20,6 +22,10 @@ class AppContainer(app: Application) {
     val settings = SettingsStore(app)
     val files = FileImporter(app)
     val web = WebPageFetcher()
+
+    init {
+        scope.launch { Seeder(app, repository).run() }
+    }
 }
 
 class ZikirApp : Application() {
