@@ -158,6 +158,36 @@ class ZikirRepository(
         }
     }
 
+    /**
+     * Önceden kurulmuş gömülü Delâil'e sonradan gelen bölümleri ekler. Başlık, [anchors] metinlerinden
+     * biriyle bulunur; bulunamazsa (kullanıcı silmişse) hiçbir şey eklenmez.
+     * [front] mevcut bölümlerin önüne, [back] sonuna gelir.
+     */
+    suspend fun addBuiltInSections(
+        anchors: List<String>,
+        front: List<DraftSection>,
+        back: List<DraftSection>
+    ) = db.withTransaction {
+        val anchor = anchors.firstNotNullOfOrNull { dao.itemsStartingWith(it).firstOrNull() }
+        val groupId = anchor?.let { dao.section(it.sectionId) }?.groupId ?: return@withTransaction
+        val existing = dao.sections(groupId)
+        val titles = existing.map { it.title }.toSet()
+
+        suspend fun add(drafts: List<DraftSection>): List<Long> =
+            drafts.filter { it.title !in titles }.map { draft ->
+                val sectionId = dao.insertSection(ZikirSection(groupId = groupId, title = draft.title))
+                draft.blocks.forEachIndexed { order, block ->
+                    dao.insertItem(ZikirItem(sectionId = sectionId, arabicText = block.arabic, sortOrder = order))
+                }
+                sectionId
+            }
+
+        val first = add(front)
+        val last = add(back)
+        if (first.isEmpty() && last.isEmpty()) return@withTransaction
+        (first + existing.map { it.id } + last).forEachIndexed { order, id -> dao.setSectionOrder(id, order) }
+    }
+
     suspend fun deleteItem(id: Long) = dao.deleteItem(id)
 
     suspend fun moveItem(sectionId: Long, id: Long, delta: Int) = db.withTransaction {
