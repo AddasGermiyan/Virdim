@@ -36,7 +36,12 @@ class Seeder(private val context: Context, private val repository: ZikirReposito
             DraftSection(
                 title = section.getString("title"),
                 blocks = List(items.length()) { i ->
-                    DraftBlock(arabic = items.getJSONObject(i).getString("arabic"))
+                    val item = items.getJSONObject(i)
+                    DraftBlock(
+                        arabic = item.getString("arabic"),
+                        translation = item.optString("translation"),
+                        repeatCount = item.optInt("repeat", 1)
+                    )
                 }
             )
         }
@@ -72,6 +77,6 @@ class Seeder(private val context: Context, private val repository: ZikirReposito
     private companion object {
         const val EXTRA_SECTIONS = "delail-ek"
         const val PATCH_27 = "delail-27-cuma"
-        val FILES = listOf("delail.json")
+        val FILES = listOf("delail.json", "sabah-aksam.json")
     }
 }
