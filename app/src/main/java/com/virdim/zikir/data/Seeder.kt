@@ -41,12 +41,13 @@ class Seeder(private val context: Context, private val repository: ZikirReposito
             val items = sections.getJSONObject(s).getJSONArray("items")
             (0 until items.length()).map { items.getJSONObject(it).getString("arabic") }
         }
-        val at = blocks.indexOfFirst { it.startsWith("• 27\n") }
-        if (at > 0) repository.patchDelail(blocks[at - 1], blocks[at])
+        // Her günde bir "26" ve "27" vardır; Cuma'nınki yer tutucudan tanınır.
+        val at = blocks.indexOfFirst { it.startsWith("• 26\n") && "(kendi ve babanızın adı)" in it }
+        if (at >= 0) repository.patchDelail(blocks[at], blocks[at + 1])
     }
 
     private companion object {
-        const val PATCH_27 = "delail-27"
+        const val PATCH_27 = "delail-27-cuma"
         val FILES = listOf("delail.json")
     }
 }
