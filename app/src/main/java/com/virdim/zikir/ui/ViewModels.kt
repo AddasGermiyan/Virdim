@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.virdim.zikir.AppContainer
 import com.virdim.zikir.data.Settings
+import com.virdim.zikir.data.StepPosition
 import com.virdim.zikir.data.db.ZikirItem
 import com.virdim.zikir.importer.TextBlockParser
 import kotlinx.coroutines.CancellationException
@@ -97,6 +98,10 @@ class ReaderViewModel(private val c: AppContainer, private val sectionId: Long) 
     }
 
     fun saveScroll(index: Int, offset: Int) = c.repository.saveScroll(sectionId, index, offset)
+
+    fun loadStep(day: String) = c.settings.step(sectionId, day)
+
+    fun saveStep(day: String, position: StepPosition) = c.settings.saveStep(sectionId, day, position)
 
     fun saveItem(item: ZikirItem) = viewModelScope.launch { c.repository.saveItem(item) }
 

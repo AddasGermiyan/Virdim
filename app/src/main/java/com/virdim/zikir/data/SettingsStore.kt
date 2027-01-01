@@ -17,8 +17,13 @@ data class Settings(
     val showTranslation: Boolean = true,
     val keepScreenOn: Boolean = false,
     val vibrate: Boolean = true,
-    val counterVisible: Boolean = false
+    val counterVisible: Boolean = false,
+    /** Okuma ekranı: false kaydırmalı liste, true zikirleri tek tek gösterir. */
+    val stepMode: Boolean = false
 )
+
+/** Tek tek okumada kalınan zikir ve o zikrin kaç kez okunduğu. */
+data class StepPosition(val index: Int = 0, val count: Int = 0)
 
 class SettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -39,7 +44,19 @@ class SettingsStore(context: Context) {
             .putBoolean("keepScreenOn", s.keepScreenOn)
             .putBoolean("vibrate", s.vibrate)
             .putBoolean("counterVisible", s.counterVisible)
+            .putBoolean("stepMode", s.stepMode)
             .apply()
+    }
+
+    /** Kalınan yer yalnızca aynı gün içinde geçerlidir. */
+    fun step(sectionId: Long, day: String): StepPosition {
+        val parts = prefs.getString("step_$sectionId", null)?.split('|') ?: return StepPosition()
+        if (parts.size != 3 || parts[0] != day) return StepPosition()
+        return StepPosition(parts[1].toIntOrNull() ?: 0, parts[2].toIntOrNull() ?: 0)
+    }
+
+    fun saveStep(sectionId: Long, day: String, position: StepPosition) {
+        prefs.edit().putString("step_$sectionId", "$day|${position.index}|${position.count}").apply()
     }
 
     private fun read(): Settings {
@@ -54,7 +71,8 @@ class SettingsStore(context: Context) {
             showTranslation = prefs.getBoolean("showTranslation", d.showTranslation),
             keepScreenOn = prefs.getBoolean("keepScreenOn", d.keepScreenOn),
             vibrate = prefs.getBoolean("vibrate", d.vibrate),
-            counterVisible = prefs.getBoolean("counterVisible", d.counterVisible)
+            counterVisible = prefs.getBoolean("counterVisible", d.counterVisible),
+            stepMode = prefs.getBoolean("stepMode", d.stepMode)
         )
     }
 }

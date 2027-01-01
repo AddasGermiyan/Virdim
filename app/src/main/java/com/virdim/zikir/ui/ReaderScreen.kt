@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.virdim.zikir.data.AppTheme
 import com.virdim.zikir.data.Settings
+import com.virdim.zikir.data.StepPosition
 import com.virdim.zikir.data.db.ZikirItem
 import com.virdim.zikir.data.db.ZikirSection
 import com.virdim.zikir.ui.theme.rememberArabicFont
@@ -76,6 +77,11 @@ fun ReaderScreen(vm: ReaderViewModel, onBack: () -> Unit, onEdit: () -> Unit) {
     val today by vm.today.collectAsStateWithLifecycle()
     val font = rememberArabicFont()
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var step by remember(today) { mutableStateOf(vm.loadStep(today)) }
+    val moveTo: (StepPosition) -> Unit = {
+        step = it
+        vm.saveStep(today, it)
+    }
 
     val view = LocalView.current
     DisposableEffect(view, settings.keepScreenOn) {
@@ -117,7 +123,14 @@ fun ReaderScreen(vm: ReaderViewModel, onBack: () -> Unit, onEdit: () -> Unit) {
             }
         },
         bottomBar = {
-            section?.let { BottomPanel(vm, it, settings, today) }
+            section?.let {
+                val list = items
+                if (settings.stepMode && !list.isNullOrEmpty()) {
+                    StepPanel(vm, list, step, settings, moveTo)
+                } else {
+                    BottomPanel(vm, it, settings, today)
+                }
+            }
         }
     ) { padding ->
         val current = section
@@ -130,6 +143,11 @@ fun ReaderScreen(vm: ReaderViewModel, onBack: () -> Unit, onEdit: () -> Unit) {
                 }
                 EmptyState("Bu bölümde henüz metin yok.")
             }
+            return@Scaffold
+        }
+
+        if (settings.stepMode) {
+            StepContent(list, step, settings, font.family, Modifier.padding(padding))
             return@Scaffold
         }
 
@@ -264,6 +282,12 @@ private fun BottomPanel(vm: ReaderViewModel, section: ZikirSection, settings: Se
                 ) {
                     Text(if (read) "✓ Bugün okundu" else "Bugün Okundu İşaretle")
                 }
+            }
+            TextButton(
+                onClick = { vm.updateSettings { it.copy(stepMode = true) } },
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            ) {
+                Text("Okuma modu: tek tek")
             }
         }
     }
